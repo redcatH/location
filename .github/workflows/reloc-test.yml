@@ -1,17 +1,23 @@
-name: Little Globe Test IPA
+name: Little Globe IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      include_mfi:
+        description: Include MFi credentials and encrypt the IPA (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: ${{ !inputs.include_mfi || github.ref == 'refs/heads/main' }}
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
@@ -21,7 +27,7 @@ jobs:
           set -euo pipefail
           resources=$(find Reloc/Resources/MFi -mindepth 1 ! -name .gitkeep -print)
           if [[ -n "$resources" ]]; then
-            echo "::error::Test builds require an empty MFi resource directory."
+            echo "::error::Builds require an empty MFi resource directory."
             exit 1
           fi
           xcodebuild -version
@@ -32,9 +38,11 @@ jobs:
             -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO \
             EXCLUDED_SOURCE_FILE_NAMES='MFi *.p7b *.pk8'
 
-      - name: Verify and package Little Globe
-        id: package
+      - name: Verify the unsigned app before adding any credentials
+        id: verify
         shell: bash
+        env:
+          VARIANT: ${{ inputs.include_mfi && 'MFi' || 'Test' }}
         run: |
           set -euo pipefail
           cd build
@@ -55,16 +63,62 @@ jobs:
           test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$plist")" = littleglobe
           version=$(plutil -extract CFBundleShortVersionString raw "$plist")
           build=$(plutil -extract CFBundleVersion raw "$plist")
-          name="LittleGlobe-Test-${version}-${build}-unsigned"
+          [[ "$version" =~ ^[0-9.]+$ && "$build" =~ ^[0-9]+$ ]]
+          echo "name=LittleGlobe-${VARIANT}-${version}-${build}-unsigned" >> "$GITHUB_OUTPUT"
+
+      - name: Package the credential-free test IPA
+        if: ${{ !inputs.include_mfi }}
+        shell: bash
+        env:
+          name: ${{ steps.verify.outputs.name }}
+        run: |
+          set -euo pipefail
+          cd build
           zip -qry "$name.ipa" Payload
           unzip -tq "$name.ipa"
           shasum -a 256 "$name.ipa" >> "$GITHUB_STEP_SUMMARY"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v7
+      - name: Package MFi resources and encrypt for the local recipient
+        if: inputs.include_mfi
+        shell: bash
+        env:
+          name: ${{ steps.verify.outputs.name }}
+          MFI_CERTIFICATE: ${{ secrets.MFI_CERTIFICATE_BASE64 }}
+          MFI_IDENTITY: ${{ secrets.MFI_IDENTITY_BASE64 }}
+          IPA_RECIPIENT: ${{ secrets.IPA_RECIPIENT_CERT_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${MFI_CERTIFICATE:?Missing MFI_CERTIFICATE_BASE64}"
+          : "${MFI_IDENTITY:?Missing MFI_IDENTITY_BASE64}"
+          : "${IPA_RECIPIENT:?Missing IPA_RECIPIENT_CERT_BASE64}"
+          cd build
+          mfi=Payload/Reloc.app/MFi
+          test ! -L "$mfi"
+          mkdir -p "$mfi"
+          tmp=$(mktemp -d "$RUNNER_TEMP/ipa.XXXXXXXX")
+          trap 'rm -f "$mfi/certificate.p7b" "$mfi/identity.pk8" "$tmp/app.ipa" "$tmp/recipient.pem"; rmdir "$tmp"' EXIT
+          printf '%s' "$IPA_RECIPIENT" | base64 -D > "$tmp/recipient.pem"
+          printf '%s' "$MFI_CERTIFICATE" | base64 -D > "$mfi/certificate.p7b"
+          printf '%s' "$MFI_IDENTITY" | base64 -D > "$mfi/identity.pk8"
+          unset MFI_CERTIFICATE MFI_IDENTITY IPA_RECIPIENT
+          openssl3="$(brew --prefix openssl@3)/bin/openssl"
+          "$openssl3" pkcs7 -inform DER -in "$mfi/certificate.p7b" -noout
+          "$openssl3" pkey -inform DER -in "$mfi/identity.pk8" -passin pass: -check -noout
+          zip -qry "$tmp/app.ipa" Payload
+          unzip -tq "$tmp/app.ipa"
+          for file in "$mfi/certificate.p7b" "$mfi/identity.pk8"; do
+            unzip -p "$tmp/app.ipa" "$file" | cmp -s "$file" -
+          done
+          "$openssl3" cms -encrypt -binary -aes-256-gcm -outform DER \
+            -in "$tmp/app.ipa" -out "$name.ipa.cms" -recip "$tmp/recipient.pem" \
+            -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          shasum -a 256 "$name.ipa.cms" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{ steps.package.outputs.name }}
-          path: build/${{ steps.package.outputs.name }}.ipa
+          name: ${{ steps.verify.outputs.name }}
+          path: build/${{ steps.verify.outputs.name }}.ipa${{ inputs.include_mfi && '.cms' || '' }}
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

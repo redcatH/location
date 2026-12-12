@@ -1,0 +1,70 @@
+name: Little Globe Test IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build an unsigned device app without accessory credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          resources=$(find Reloc/Resources/MFi -mindepth 1 ! -name .gitkeep -print)
+          if [[ -n "$resources" ]]; then
+            echo "::error::Test builds require an empty MFi resource directory."
+            exit 1
+          fi
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project Reloc.xcodeproj -scheme Reloc \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO \
+            EXCLUDED_SOURCE_FILE_NAMES='MFi *.p7b *.pk8'
+
+      - name: Verify and package Little Globe
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd build
+          app=Payload/Reloc.app
+          mkdir Payload
+          ditto DerivedData/Build/Products/Release-iphoneos/Reloc.app "$app"
+          test -x "$app/Reloc"
+          unexpected=$(find "$app" \( -ipath '*/MFi/*' ! -name .gitkeep \
+            -o -iname '*.pk8' -o -iname '*.p7b' -o -iname '*.p12' \
+            -o -iname '*.key' -o -iname '*.pem' -o -iname '*.mobileprovision' \) -print)
+          if [[ -n "$unexpected" ]]; then
+            echo "::error::Unexpected signing or accessory material in app. Refusing upload."
+            exit 1
+          fi
+          plist="$app/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "io.github.redcath.littleglobe"
+          test "$(plutil -extract CFBundleDisplayName raw "$plist")" = "Little Globe"
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$plist")" = littleglobe
+          version=$(plutil -extract CFBundleShortVersionString raw "$plist")
+          build=$(plutil -extract CFBundleVersion raw "$plist")
+          name="LittleGlobe-Test-${version}-${build}-unsigned"
+          zip -qry "$name.ipa" Payload
+          unzip -tq "$name.ipa"
+          shasum -a 256 "$name.ipa" >> "$GITHUB_STEP_SUMMARY"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: build/${{ steps.package.outputs.name }}.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Reloc</string>
+	<string>Little Globe</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -16,12 +16,11 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.topografix.gpx</string>
-				<string>public.xml</string>
 			</array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Reloc Backup</string>
+			<string>Little Globe Backup</string>
 			<key>LSHandlerRank</key>
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
@@ -37,7 +36,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>LittleGlobe</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -46,10 +45,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>dev.reloc.ios</string>
+			<string>io.github.redcath.littleglobe</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>reloc</string>
+				<string>littleglobe</string>
 			</array>
 		</dict>
 	</array>
@@ -60,9 +59,9 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Used during location injection to keep Reloc active in the background and prevent system suspension from dropping the simulated location.</string>
+	<string>Little Globe uses your location to keep an active session running when the screen is locked or you switch apps.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Used during location injection to keep Reloc running in the background and trigger system Location Services subscription.</string>
+	<string>Little Globe uses your location to show your current position on the map.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

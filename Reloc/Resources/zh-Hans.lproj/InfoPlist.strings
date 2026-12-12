@@ -1,2 +1,3 @@
-"NSLocationWhenInUseUsageDescription" = "定位注入期间用于保持 Reloc 在后台运行并触发系统定位服务订阅。";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "定位注入期间用于保持 Reloc 在后台持续运行并防止系统挂起导致定位失效。";
+"CFBundleDisplayName" = "小小地球";
+"NSLocationWhenInUseUsageDescription" = "小小地球使用你的位置在地图上显示当前位置。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "锁屏或切换到其他 App 时，小小地球需要访问你的位置，以保持当前定位任务运行。";

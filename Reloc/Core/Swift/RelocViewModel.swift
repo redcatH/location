@@ -1256,7 +1256,7 @@ public final class RelocViewModel: ObservableObject {
     /// Exports the currently inspected fixed pin as a GPX 1.1 waypoint file.
     public func exportCurrentPinToGPX() -> URL? {
         let loc = inspectedLocation
-        let name = selectedPlaceName.isEmpty ? "Reloc_Pin" : selectedPlaceName
+        let name = selectedPlaceName.isEmpty ? "LittleGlobe_Pin" : selectedPlaceName
         let data = GPXCodec.exportWaypoint(name: name, location: loc)
         do {
             return try GPXCodec.writeTemporaryFile(name: name, data: data)
@@ -3231,7 +3231,7 @@ public final class RelocViewModel: ObservableObject {
         start(mode: .send)
     }
 
-    /// Loads and starts a saved route by ID or name (used by App Intents and `reloc://route`).
+    /// Loads and starts a saved route by ID or name (used by App Intents and `littleglobe://route`).
     @discardableResult
     public func startSavedRouteFromShortcut(
         routeID: String? = nil,
@@ -3282,12 +3282,12 @@ public final class RelocViewModel: ObservableObject {
     }
 
     /// Handles incoming `.gpx` / `.json` backup files (from Files / AirDrop / "Open in Reloc") as well as
-    /// `reloc://` URL commands:
-    /// - `reloc://start?lat=...&lon=...&alt=...&name=...&gcj02=0|1&refresh=0|1`
-    /// - `reloc://route?id=...&name=...&speed=...&refresh=0|1`
-    /// - `reloc://favorite?id=...&name=...&refresh=0|1`
-    /// - `reloc://stop?refresh=0|1`
-    /// - `reloc://refresh`
+    /// `littleglobe://` URL commands:
+    /// - `littleglobe://start?lat=...&lon=...&alt=...&name=...&gcj02=0|1&refresh=0|1`
+    /// - `littleglobe://route?id=...&name=...&speed=...&refresh=0|1`
+    /// - `littleglobe://favorite?id=...&name=...&refresh=0|1`
+    /// - `littleglobe://stop?refresh=0|1`
+    /// - `littleglobe://refresh`
     public func handleIncomingURL(_ url: URL) {
         if url.isFileURL {
             Task { @MainActor [weak self] in
@@ -3295,7 +3295,7 @@ public final class RelocViewModel: ObservableObject {
             }
             return
         }
-        guard url.scheme?.lowercased() == "reloc" else { return }
+        guard url.scheme?.lowercased() == "littleglobe" else { return }
         let action = (url.host ?? "").lowercased()
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let queryItems = components?.queryItems ?? []

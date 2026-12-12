@@ -1,2 +1,3 @@
-"NSLocationWhenInUseUsageDescription" = "Used during location injection to keep Reloc running in the background and trigger system Location Services subscription.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Used during location injection to keep Reloc active in the background and prevent system suspension from dropping the simulated location.";
+"CFBundleDisplayName" = "Little Globe";
+"NSLocationWhenInUseUsageDescription" = "Little Globe uses your location to show your current position on the map.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Little Globe uses your location to keep an active session running when the screen is locked or you switch apps.";

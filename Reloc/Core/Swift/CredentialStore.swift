@@ -165,7 +165,7 @@ public enum ProxyRuleFormat: String, CaseIterable, Identifiable, Sendable {
     public func writeTemporaryFile() throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RelocProxyRules", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("Reloc_AntiSnapback.\(fileExtension)")
+        let url = dir.appendingPathComponent("LittleGlobe_AntiSnapback.\(fileExtension)")
         try Data(content.utf8).write(to: url, options: .atomic)
         return url
     }
@@ -877,7 +877,7 @@ public enum RelocBackupCodec {
         filenameDateFormatterLock.lock()
         let stamp = filenameDateFormatter.string(from: date)
         filenameDateFormatterLock.unlock()
-        let filename = "Reloc_Backup_\(stamp).json"
+        let filename = "LittleGlobe_Backup_\(stamp).json"
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RelocBackupExport", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(filename)

@@ -1,2 +1,3 @@
-"NSLocationWhenInUseUsageDescription" = "يُستخدم أثناء حقن الموقع للحفاظ على تشغيل Reloc في الخلفية وتفعيل اشتراك خدمات الموقع من النظام.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "يُستخدم أثناء حقن الموقع للحفاظ على نشاط Reloc في الخلفية ومنع تعليق النظام من إسقاط الموقع المحاكى.";
+"CFBundleDisplayName" = "Little Globe";
+"NSLocationWhenInUseUsageDescription" = "يُستخدم أثناء حقن الموقع للحفاظ على تشغيل Little Globe في الخلفية وتفعيل اشتراك خدمات الموقع من النظام.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "يُستخدم أثناء حقن الموقع للحفاظ على نشاط Little Globe في الخلفية ومنع تعليق النظام من إسقاط الموقع المحاكى.";
